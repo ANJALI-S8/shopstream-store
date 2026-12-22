@@ -68,6 +68,18 @@ function Card({ p, note, open }) {
 export function Catalog({ open, query, setQuery }) {
   const [text, setText] = useState(query)
   const [category, setCategory] = useState('')
+  const [listening, setListening] = useState(false)
+  const Speech = window.SpeechRecognition || window.webkitSpeechRecognition
+  const speak = () => {
+    const rec = new Speech()
+    rec.lang = 'en-IN'
+    rec.onresult = e => {
+      const said = e.results[0][0].transcript.replace(/[.?!]+$/, '')
+      setText(said); setQuery(said)
+    }
+    rec.onend = () => setListening(false)
+    setListening(true); rec.start()
+  }
   const s = useLoad(() => query ? api('/search/semantic', { query, limit: 4 }) : api(`/products?size=100&category=${category}`), [query, category])
 
   const items = query
@@ -84,6 +96,7 @@ export function Catalog({ open, query, setQuery }) {
     <form className="search" onSubmit={e => { e.preventDefault(); setQuery(text.trim()) }}>
       <input value={text} onChange={e => setText(e.target.value)} placeholder="gift for someone who runs" />
       <button>Search</button>
+      {Speech && <button type="button" disabled={listening} onClick={speak}>{listening ? 'Listening…' : '🎤 Speak'}</button>}
     </form>
     </header>
     <div className="row chips">{['', 'ELECTRONICS', 'APPAREL', 'HOME'].map(c =>
