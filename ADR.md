@@ -38,3 +38,9 @@
 
 ## 7. Deliberate exclusions
 Authentication, payments, emails, server-side cart and image search. Order and search services are separate so these can be added later.
+
+## 8. Frontend framework and browsing
+**Context:** The brief allows React 18 or Angular 17 for the storefront.
+**Options:** React 18 with Vite, Angular 17. For filtering: server queries or in-browser filtering.
+**Decision:** React 18 with Vite, using component state and no router or state library. Filters, sorting and paging run in the browser on the loaded products.
+**Tradeoffs:** Quick and responsive for a 20-product catalog. A large catalog would need server-side filtering and paging. Pages have no shareable URLs, and the cart is lost on refresh.

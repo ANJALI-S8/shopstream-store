@@ -8,8 +8,10 @@ A semantic storefront: shoppers describe what they need, discover related items,
 - **Price limit** in plain words: "gift under $40" (under, below, less than, max).
 - **Voice search** using the browser's speech recognition (Chrome or Edge).
 - **Catalog** of 20 products in Electronics, Apparel and Home.
+- **Browsing**: category, price and in-stock filters, sorting, grid or list view, and pages of 8 products.
+- **Quick add**: add to cart from a product card, with a confirmation message.
 - **Related items**: similar products and complements.
-- **Orders**: atomic stock update, price snapshot, duplicate-submit protection, history and lookup.
+- **Orders**: atomic stock update, price snapshot, duplicate-submit protection, history and lookup. The cart shows a subtotal.
 - **Shopping assistant**: searches and prepares orders. It places one only after you confirm.
 
 ## Architecture
@@ -80,6 +82,8 @@ Frontend (terminal 2):
 
 Open http://localhost:5173
 
+The frontend calls the API through the Vite proxy (`/api` to port 8080). CORS is also enabled for localhost origins.
+
 ## Environment variables
 | Name | Default |
 |---|---|
@@ -113,6 +117,9 @@ Open http://localhost:5173
 - Orders, stock, embeddings and chat sessions reset when the backend restarts.
 - Search weights are tuned by hand, and lower-ranked results can be unrelated.
 - The price limit is in dollars only.
+- Search shows the top 4 matches, and the filters apply within them.
+- Complement rules cover only some tags; other products show general suggestions.
+- The cart is lost on page refresh.
 
 ## Future work
 PostgreSQL with pgvector, authentication, payments, personalised recommendations, image search, automated tests.
