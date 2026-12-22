@@ -21,16 +21,18 @@ Open http://localhost:5173
 | Name | Default |
 |---|---|
 | EMBEDDING_API_KEY | none (keyword fallback if unset) |
-| EMBEDDING_BASE_URL | https://generativelanguage.googleapis.com/v1beta/openai |
+| EMBEDDING_BASE_URL | https://generativelanguage.googleapis.com/v1beta |
 | EMBEDDING_MODEL | gemini-embedding-001 |
+| CHAT_MODEL | gemini-3.8-flash (uses EMBEDDING_API_KEY) |
 
-Any OpenAI-compatible endpoint works, including Ollama (`http://localhost:11434/v1`, `nomic-embed-text`, any non-empty key).
+Uses the Gemini `embedContent` and `generateContent` APIs.
 
 ## API
 - GET /products?category=&q=&page=&size=
 - GET /products/{id}
 - GET /products/{id}/related?type=SIMILAR|COMPLEMENT
 - POST /search/semantic `{"query":"...","limit":10}`
+- POST /assistant/chat `{"sessionId":"s1","message":"gift for a runner"}`
 - POST /orders `{"customerEmail":"a@b.com","lines":[{"productId":"PRD-001","quantity":1}]}` (optional Idempotency-Key header)
 - GET /orders/{id or orderNumber}?email=
 - GET /orders?customerEmail=
