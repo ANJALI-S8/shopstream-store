@@ -101,11 +101,6 @@ public class SearchService {
         double s=qv==null||index.get(p.id)==null?k:0.85*cosine(qv,index.get(p.id))+0.15*k;
         return new Hit(p.id,p.name,s,ProductDto.of(p));
       }).filter(h->priceOnly||h.score()>0).sorted(Comparator.comparingDouble(Hit::score).reversed()).limit(limit).toList();
-    // Hide weak matches: keep only results scoring close to the best one.
-    if(qv!=null&&!priceOnly&&!hits.isEmpty()){
-      double cutoff=hits.get(0).score()*0.92;
-      hits=hits.stream().filter(h->h.score()>=cutoff).toList();
-    }
     return new SearchResponse(query,qv==null?"KEYWORD_FALLBACK":"SEMANTIC",hits);
   }
 }

@@ -9,8 +9,8 @@
 ## 2. Search, ranking and fallback
 **Context:** Shoppers search by intent, and the embedding provider can fail.
 **Options:** Vector only, keyword only, hybrid.
-**Decision:** 0.85 cosine + 0.15 keyword coverage. Results below 92% of the best score are hidden. A price phrase such as "under $40" is a hard filter applied before ranking. If embedding fails, use keyword score and return `KEYWORD_FALLBACK`.
-**Tradeoffs:** Weights and cutoff are hand-picked. The cutoff can hide a useful weaker match.
+**Decision:** 0.85 cosine + 0.15 keyword coverage. A price phrase such as "under $40" is a hard filter applied before ranking. If embedding fails, use keyword score and return `KEYWORD_FALLBACK`.
+**Tradeoffs:** Weights are hand-picked. There is no relevance cutoff, so lower-ranked results can be unrelated.
 
 ## 3. Related items
 **Context:** "Similar" and "goes well with" are different needs.

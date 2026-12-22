@@ -3,7 +3,7 @@
 A semantic storefront: shoppers describe what they need, discover related items, and order through the website or an AI shopping assistant.
 
 ## What it does
-- **Semantic search** by meaning, blended with keyword matching. Weak matches are hidden.
+- **Semantic search** by meaning, blended with keyword matching. Results are ranked best first.
 - **Keyword fallback** with an on-screen notice if embeddings are unavailable.
 - **Price limit** in plain words: "gift under $40" (under, below, less than, max).
 - **Voice search** using the browser's speech recognition (Chrome or Edge).
@@ -35,7 +35,7 @@ flowchart TD
 ```mermaid
 flowchart LR
   Q[Query] --> F[Apply price limit] --> E{Embedding works?}
-  E -->|yes| H[0.85 cosine + 0.15 keyword] --> T[Top results, weak ones removed]
+  E -->|yes| H[0.85 cosine + 0.15 keyword] --> T[Top results by score]
   E -->|no| K[Keyword score only] --> R[Results with fallback notice]
 ```
 
@@ -111,7 +111,7 @@ Open http://localhost:5173
 ## Known limitations
 - No login or payments; an email is not proof of identity, and no emails are sent.
 - Orders, stock, embeddings and chat sessions reset when the backend restarts.
-- Search weights and the relevance cutoff are tuned by hand.
+- Search weights are tuned by hand, and lower-ranked results can be unrelated.
 - The price limit is in dollars only.
 
 ## Future work
