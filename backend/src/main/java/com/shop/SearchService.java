@@ -103,7 +103,7 @@ public class SearchService {
       }).filter(h->priceOnly||h.score()>0).sorted(Comparator.comparingDouble(Hit::score).reversed()).limit(limit).toList();
     // Hide weak matches: keep only results scoring close to the best one.
     if(qv!=null&&!priceOnly&&!hits.isEmpty()){
-      double cutoff=hits.get(0).score()*0.95;
+      double cutoff=hits.get(0).score()*0.92;
       hits=hits.stream().filter(h->h.score()>=cutoff).toList();
     }
     return new SearchResponse(query,qv==null?"KEYWORD_FALLBACK":"SEMANTIC",hits);
