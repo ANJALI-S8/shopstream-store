@@ -15,6 +15,15 @@ const ART = {
   'PRD-010': ['#fadde1', <><path d="M135 90c38-4 36 50-4 48" fill="none" stroke="#c2415d" strokeWidth="12"/><path d="M52 70h88v72q0 24-24 24H76q-24 0-24-24Z" fill="#c2415d"/><path d="M76 54q-12-12 0-26m22 26q-12-12 0-26m22 26q-12-12 0-26" fill="none" stroke="#9d7a80" strokeWidth="5" strokeLinecap="round"/></>]
 }
 
+// Simple emoji pictures for the newer products
+const icon = (bg, e) => [bg, <text x="100" y="106" textAnchor="middle" dominantBaseline="middle" fontSize="96">{e}</text>]
+Object.assign(ART, {
+  'PRD-011': icon('#e4e2f7', '🔊'), 'PRD-012': icon('#dbe7ff', '📷'), 'PRD-013': icon('#e8e8ec', '⌨️'),
+  'PRD-014': icon('#d8eef3', '🧥'), 'PRD-015': icon('#fadde1', '🧦'), 'PRD-016': icon('#d5f1e4', '🧘'),
+  'PRD-017': icon('#f4ead7', '🕯️'), 'PRD-018': icon('#fbe5d0', '🛋️'), 'PRD-019': icon('#dde6f5', '🍱'),
+  'PRD-020': icon('#e2f3d8', '🪴')
+})
+
 export default function ProductImage({ p }) {
   const [noPhoto, setNoPhoto] = useState(false)
   const [bg, art] = ART[p.id] ?? ['#e8ecf2', <rect x="55" y="55" width="90" height="90" rx="14" fill="#8a94a8"/>]

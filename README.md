@@ -1,49 +1,120 @@
 # ShopStream Store
 
-## Requirements
-JDK 17+, Maven 3.9+, Node 18+. Backend libraries (web, data-jpa, validation, H2) and frontend (React 18, Vite 5) install automatically.
+A semantic storefront: shoppers describe what they need, discover related items, and order through the website or an AI shopping assistant.
 
-## Backend (PowerShell, terminal 1)
-    winget install Microsoft.OpenJDK.17
-    winget install OpenJS.NodeJS.LTS
-    # Maven: download the binary zip from maven.apache.org and add its bin folder to PATH
+## What it does
+- **Semantic search** by meaning, blended with keyword matching. Weak matches are hidden.
+- **Keyword fallback** with an on-screen notice if embeddings are unavailable.
+- **Price limit** in plain words: "gift under $40" (under, below, less than, max).
+- **Voice search** using the browser's speech recognition (Chrome or Edge).
+- **Catalog** of 20 products in Electronics, Apparel and Home.
+- **Related items**: similar products and complements.
+- **Orders**: atomic stock update, price snapshot, duplicate-submit protection, history and lookup.
+- **Shopping assistant**: searches and prepares orders. It places one only after you confirm.
+
+## Architecture
+```mermaid
+flowchart TD
+  UI[React UI] -->|REST / JSON| API[Spring Boot controllers]
+  API --> P[ProductService]
+  API --> S[SearchService]
+  API --> O[OrderService]
+  API --> C[ChatService]
+  C --> P
+  C --> S
+  C --> O
+  C -->|function calling| G[Gemini API]
+  S -->|embeddings| G
+  S --> M[(In-memory vectors)]
+  P --> DB[(H2 database)]
+  S --> DB
+  O --> DB
+```
+
+### Search flow
+```mermaid
+flowchart LR
+  Q[Query] --> F[Apply price limit] --> E{Embedding works?}
+  E -->|yes| H[0.85 cosine + 0.15 keyword] --> T[Top results, weak ones removed]
+  E -->|no| K[Keyword score only] --> R[Results with fallback notice]
+```
+
+### Assistant order flow
+```mermaid
+sequenceDiagram
+  actor U as Shopper
+  participant A as ChatService
+  participant G as Gemini
+  participant O as OrderService
+  U->>A: Buy this, my email is a@b.com
+  A->>G: Conversation and tools
+  G-->>A: prepareOrder
+  A-->>U: Order summary (nothing ordered yet)
+  U->>A: yes
+  A->>O: place order with idempotency key
+  O-->>U: Order number
+```
+
+## Tech stack
+| Layer | Technology |
+|---|---|
+| Frontend | React 18, Vite 5 |
+| Backend | Java 17+, Spring Boot 3.5, Spring Data JPA, Validation |
+| Database | H2 (in-memory) |
+| AI | Gemini `gemini-embedding-001` for search, Gemini Flash for the assistant |
+
+## Run it
+Needs JDK 17+, Maven 3.9+ and Node 18+.
+
+Backend (PowerShell, terminal 1):
+
     cd backend
     $env:EMBEDDING_API_KEY="your-key"
     mvn spring-boot:run
 
-## Frontend (terminal 2)
+Frontend (terminal 2):
+
     cd frontend
     npm install
     npm run dev
+
 Open http://localhost:5173
 
 ## Environment variables
 | Name | Default |
 |---|---|
-| EMBEDDING_API_KEY | none (keyword fallback if unset) |
+| EMBEDDING_API_KEY | none (keyword search only, assistant off) |
 | EMBEDDING_BASE_URL | https://generativelanguage.googleapis.com/v1beta |
 | EMBEDDING_MODEL | gemini-embedding-001 |
-| CHAT_MODEL | gemini-3.8-flash (uses EMBEDDING_API_KEY) |
-
-Uses the Gemini `embedContent` and `generateContent` APIs.
+| CHAT_MODEL | gemini-3.8-flash (backup when busy: gemini-3.5-flash-lite) |
 
 ## API
-- GET /products?category=&q=&page=&size=
-- GET /products/{id}
-- GET /products/{id}/related?type=SIMILAR|COMPLEMENT
-- POST /search/semantic `{"query":"...","limit":10}`
-- POST /assistant/chat `{"sessionId":"s1","message":"gift for a runner"}`
-- POST /orders `{"customerEmail":"a@b.com","lines":[{"productId":"PRD-001","quantity":1}]}` (optional Idempotency-Key header)
-- GET /orders/{id or orderNumber}?email=
-- GET /orders?customerEmail=
+| Method and path | Purpose |
+|---|---|
+| GET /products?category=&q=&page=&size= | List and keyword filter |
+| GET /products/{id} | Product detail |
+| GET /products/{id}/related?type=SIMILAR or COMPLEMENT | Related items |
+| POST /search/semantic `{"query":"...","limit":10}` | Semantic search |
+| POST /orders `{"customerEmail":"a@b.com","lines":[{"productId":"PRD-001","quantity":1}]}` | Place order (optional Idempotency-Key header) |
+| GET /orders/{id or orderNumber}?email= | One order |
+| GET /orders?customerEmail= | Order history |
+| POST /assistant/chat `{"sessionId":"s1","message":"gift for a runner"}` | Assistant |
 
-## Test the journey
-1. Search "wireless listening for commuting": expect Earbuds in the top 3, no fallback badge.
-2. Try "gift for someone who runs" (shorts/hoodie) and "morning coffee ritual" (pour-over).
-3. Open Earbuds: the charger appears under "Goes well with this". Click it and add it.
-4. Place the order and note the order number.
-5. My orders: look up by number + email, then leave the number blank for history.
-6. Order 4 Coffee Mugs (stock 3): expect a 409 message and unchanged stock.
-7. Restart without the API key: the fallback badge appears.
+## Try it
+1. `wireless listening for commuting`: earbuds expected in the top 3.
+2. `gift for someone who runs`: running shorts or hoodie.
+3. `morning coffee ritual`: pour-over set.
+4. `gift under $40`.
+5. Open the earbuds, add the suggested charger, place the order, then open My orders.
+6. In the assistant: "I need a gift for a runner", then buy and confirm.
 
-H2 is in memory, so orders reset on restart.
+## Known limitations
+- No login or payments; an email is not proof of identity, and no emails are sent.
+- Orders, stock, embeddings and chat sessions reset when the backend restarts.
+- Search weights and the relevance cutoff are tuned by hand.
+- The price limit is in dollars only.
+
+## Future work
+PostgreSQL with pgvector, authentication, payments, personalised recommendations, image search, automated tests.
+
+Design decisions are in [ADR.md](ADR.md).

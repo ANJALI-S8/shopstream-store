@@ -1,14 +1,40 @@
 # Architecture decisions
-## 1. Embedding storage
-Options: DB column, vector DB, in-memory map. Decision: in-memory map built at startup. Tradeoff: simple for a small catalog; re-embeds on restart and does not scale across instances.
-## 2. Search and fallback
-Options: vector only, keyword only, hybrid. Decision: 0.85 cosine + 0.15 keyword coverage; keyword only on provider failure, flagged KEYWORD_FALLBACK. Tradeoff: weights are hand-picked.
-## 3. Related items
-Options: vectors, rules, LLM. Decision: SIMILAR uses cosine plus a category boost; COMPLEMENT uses tag pairing rules, behind RelatedItemsProvider. Tradeoff: rules are predictable but maintained by hand.
-## 4. Order transaction
-Options: optimistic locking, row locks, conditional update. Decision: one @Transactional method with `stock >= n` conditional updates; any failure rolls back. Lines snapshot name and price. Idempotency-Key is unique per order.
-## 5. Exclusions
-No auth (email is not proof of identity), payments or server-side cart.
 
-## 6. Shopping assistant
-Options: keyword bot, LLM that places orders itself, LLM with a code-enforced confirmation gate. Decision: Gemini function calling with tools that call the same services as the REST API. The model can only prepare an order; Java code places it after an explicit "yes", reusing the transaction and an idempotency key. Session history is in memory, keyed by sessionId. Tradeoff: confirmation phrases are a fixed list, and sessions are lost on restart. If the model fails, the user is sent to the search box.
+## 1. Embedding storage
+**Context:** Product text must be indexed for meaning-based search.
+**Options:** Database column, vector database, in-memory map.
+**Decision:** In-memory map built at startup from name, descriptions and tags.
+**Tradeoffs:** Simple for a small catalog. Re-embeds on every restart and does not scale across instances. Changing the embedding model requires a full reindex.
+
+## 2. Search, ranking and fallback
+**Context:** Shoppers search by intent, and the embedding provider can fail.
+**Options:** Vector only, keyword only, hybrid.
+**Decision:** 0.85 cosine + 0.15 keyword coverage. Results below 95% of the best score are hidden. A price phrase such as "under $40" is a hard filter applied before ranking. If embedding fails, use keyword score and return `KEYWORD_FALLBACK`.
+**Tradeoffs:** Weights and cutoff are hand-picked. The cutoff can hide a useful weaker match.
+
+## 3. Related items
+**Context:** "Similar" and "goes well with" are different needs.
+**Options:** Vectors, rules, LLM.
+**Decision:** SIMILAR uses cosine similarity plus a category boost. COMPLEMENT uses tag pairing rules. Both sit behind `RelatedItemsProvider`.
+**Tradeoffs:** Rules are predictable and cheap but maintained by hand.
+
+## 4. Order transaction
+**Context:** Stock must never go negative.
+**Options:** Optimistic locking, row locks, conditional update.
+**Decision:** One `@Transactional` method with `stock >= quantity` conditional updates. Any failure rolls back. Lines snapshot name and price. The idempotency key is unique per order.
+**Tradeoffs:** Simple and safe, but there is no stock reservation during checkout.
+
+## 5. Shopping assistant
+**Context:** Chat must use the real catalog and never order by mistake.
+**Options:** Keyword bot, LLM that orders directly, LLM with a code-enforced confirmation.
+**Decision:** Gemini function calling with four tools (`searchProducts`, `getProduct`, `getRelated`, `prepareOrder`) that call the same services as the REST API. Java places the order only after an explicit "yes". A busy model is retried with a lighter backup.
+**Tradeoffs:** Confirmation phrases are a fixed list. Sessions are in memory. The LLM adds latency and depends on an external service.
+
+## 6. Voice search
+**Context:** Offer a hands-free way to search.
+**Options:** Server-side speech-to-text, browser Web Speech API.
+**Decision:** Browser API; the text goes through the normal search.
+**Tradeoffs:** No extra backend or key, but browser support varies and it needs internet.
+
+## 7. Deliberate exclusions
+Authentication, payments, emails, server-side cart and image search. Order and search services are separate so these can be added later.
